@@ -14,7 +14,6 @@ env:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-
     permissions:
       contents: read
       packages: write
@@ -56,7 +55,6 @@ jobs:
           tags: |
             type=ref,event=branch
             type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
             type=sha,prefix={{branch}}-
             type=raw,value=latest,enable={{is_default_branch}}
 
@@ -79,15 +77,23 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Deploy to production
-        run: |
-          # Add your deployment script here
-          # Examples:
-          # - Deploy to AWS ECS
-          # - Deploy to Azure Container Instances
-          # - Deploy to Kubernetes
-          # - SSH to server and pull new image
-          echo "Deployment placeholder - configure based on your infrastructure"
+      - name: Deploy to EC2 via SSH
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            # Docker image pull va restart
+            echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker pull ghcr.io/${{ github.repository }}:latest
+            docker stop cloud_erp || true
+            docker rm cloud_erp || true
+            docker run -d \
+              --name cloud_erp \
+              --restart always \
+              -p 80:3000 \
+              ghcr.io/${{ github.repository }}:latest
 
       - name: Notify deployment status
         if: always()
