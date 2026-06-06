@@ -1,0 +1,31 @@
+# SSL Certificates Directory
+
+Place your SSL certificates here for production deployment:
+
+## Files needed:
+
+- `cert.pem` - SSL certificate
+- `key.pem` - Private key
+
+## Quick Setup with Let's Encrypt:
+
+```bash
+# Install Certbot
+sudo apt-get install certbot python3-certbot-nginx
+
+# Generate certificate
+sudo certbot certonly --standalone -d your-domain.com
+
+# Copy to this directory
+sudo cp /etc/letsencrypt/live/your-domain.com/fullchain.pem ./cert.pem
+sudo cp /etc/letsencrypt/live/your-domain.com/privkey.pem ./key.pem
+sudo chown $USER:$USER *.pem
+```
+
+## Self-signed certificate (for testing only):
+
+```bash
+openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes
+```
+
+**WARNING:** Self-signed certificates should only be used for development/testing.
